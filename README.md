@@ -1,165 +1,169 @@
-# Automate Email Sending Tool
+# Email Workflow Automation Toolkit
 
-<div align="center">
+A lightweight, human-in-the-loop email automation tool for rendering, previewing, drafting, and safely sending personalized emails from contact data and templates.
 
-![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)
-![Playwright](https://img.shields.io/badge/Playwright-Latest-green.svg)
-![License](https://img.shields.io/badge/License-MIT-yellow.svg)
-![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)
+## Why this project exists
 
-基于 Playwright 的自动化邮件发送解决方案，支持企业邮箱 MFA 认证，可批量发送个性化邮件与附件。
+Repetitive email workflows often involve copying contact data, manually editing templates, and losing track of what was sent. This toolkit automates the mechanical parts while keeping the human in control: you preview every email before it goes out, and sending requires explicit confirmation.
 
-[快速开始](#快速开始) • [使用说明](#使用说明) • [安全注意事项](#安全注意事项) • [许可证](#许可证)
+## What it does
 
-</div>
+- Load contacts from CSV or Excel
+- Render personalized emails from Markdown templates
+- Validate required template variables against contact fields
+- Preview generated emails before any action
+- Create drafts or send with explicit confirmation
+- Generate send logs for review and audit
 
----
+## Safety-first design
 
-## 主要特性
+This tool is built around the principle that **no email should be sent without the user's explicit intent**:
 
-| 特性 | 描述 |
-|------|------|
-| **安全认证** | 支持企业邮箱 MFA 多因子认证 |
-| **Excel 集成** | 从 Excel 文件读取联系人信息 |
-| **附件支持** | 自动上传按姓名命名的 PDF 附件 |
-| **模板化** | 可配置邮件主题和正文模板 |
-| **灵活日志** | 支持详细/最小化日志模式 |
-| **隐私保护** | 默认不记录敏感个人信息 |
-| **环境配置** | 通过 .env 文件管理配置 |
+| Feature | Behavior |
+|---|---|
+| Default mode | Dry-run: render and preview only, no network calls |
+| Sending | Requires both `--send` AND `--confirm` flags |
+| Without `--confirm` | Script refuses to send and exits with clear error |
+| No scraping | Does not collect or scrape email addresses |
+| No tracking | No tracking pixels, no open-rate tracking |
+| No spam features | No bulk cold email, no spam bypass logic |
 
----
-
-## 快速开始
-
-### 前置要求
-
-- Python 3.8 或更高版本
-- 企业邮箱账户（支持 MFA）
-- Excel 格式的联系人文件
-
-### 1. 安装依赖
+## Quick start
 
 ```bash
-# 克隆项目
-git clone git@github.com:Bryan-WH/automatic_email_sending_script.git
-cd automatic_email_sending_script
-
-# 安装 Python 依赖
+# Install dependencies
 pip install -r requirements.txt
+playwright install chromium
 
-# 安装 Playwright 浏览器
-playwright install
+# Dry-run with sample data (no emails sent)
+python scripts/run_email_workflow.py \
+  --contacts examples/contacts_sample.csv \
+  --template examples/template_sample.md \
+  --dry-run
+
+# Confirmed send (requires real contacts and browser session)
+python scripts/run_email_workflow.py \
+  --contacts contacts.csv \
+  --template template.md \
+  --send --confirm
 ```
 
-### 2. 配置环境
+## Input format
+
+### contacts.csv
+
+```csv
+email,first_name,last_name,company,role,custom_note
+alice@example.com,Alice,Wang,Acme Corp,Engineering Manager,Looking forward to our sync.
+```
+
+Required: `email`. Optional: `first_name`, `last_name`, `company`, `role`, `custom_note`, `full_name`.
+Chinese headers are also supported (`邮箱地址`, `姓名`, `公司`, etc.).
+
+### Template (Markdown or text)
+
+```markdown
+Subject: Follow-up on {{company}} workflow automation
+
+Hi {{first_name}},
+
+I wanted to follow up on our discussion about {{company}}.
+
+{{custom_note}}
+
+Best regards,
+Your Name
+```
+
+The `Subject:` line is extracted automatically. Variables use `{{variable_name}}` syntax matching CSV column names.
+
+## Output
+
+- **Rendered previews**: saved to `outputs/rendered_previews/` as text files
+- **Send log**: `outputs/send_log.csv` with columns: timestamp, email, subject, mode, status, error_message, template_file
+
+### Rendered email preview
+
+Each contact gets a personalized email preview saved as a text file:
+
+![Rendered email preview](docs/assets/rendered-preview.png)
+
+### Send log (CSV)
+
+Every workflow run appends to `send_log.csv` for audit and review:
+
+![Send log](docs/assets/send-log.png)
+
+![Send log detail](docs/assets/send-log-part1.png)
+
+![Send log continued](docs/assets/send-log-part2.png)
+
+## Project structure
+
+```
+Email-Workflow-Automation-Toolkit/
+├── email_toolkit/
+│   ├── __init__.py
+│   ├── contacts.py          # Contact loading and validation (CSV + Excel)
+│   ├── templates.py         # Template parsing and variable extraction
+│   ├── renderer.py          # Email rendering engine
+│   ├── mailer.py            # Sending backends (Playwright + SMTP)
+│   ├── logger.py            # Workflow logging and audit trail
+│   └── config.py            # Configuration loading
+├── scripts/
+│   └── run_email_workflow.py  # CLI entry point
+├── examples/
+│   ├── contacts_sample.csv    # Sample contacts (fake data)
+│   └── template_sample.md     # Sample email template
+├── tests/
+│   ├── test_contacts.py       # Contact validation tests
+│   ├── test_renderer.py       # Template rendering tests
+│   └── test_dry_run.py        # Safety and logging tests
+├── docs/
+│   ├── workflow.md            # End-to-end workflow documentation
+│   └── safety.md              # Safety design and responsible use
+├── CLAUDE.md
+├── .env.example
+├── requirements.txt
+└── .gitignore
+```
+
+## CLI reference
 
 ```bash
-# 复制配置模板
-cp .env.example .env
+# Dry-run (default)
+python scripts/run_email_workflow.py --contacts FILE --template FILE [--dry-run]
 
-# 编辑配置文件
-nano .env  # 或使用您喜欢的编辑器
+# Confirmed send via Playwright (Outlook Web)
+python scripts/run_email_workflow.py --contacts FILE --template FILE --send --confirm
+
+# Confirmed send via SMTP
+python scripts/run_email_workflow.py --contacts FILE --template FILE --send --confirm --smtp
+
+# Options
+#   --output-dir DIR        Output directory (default: outputs)
+#   --attachments-dir DIR   Attachments directory (default: attachments)
+#   --delay-seconds N       Delay between emails (default: 2)
+#   --headless              Run browser in headless mode
 ```
 
-#### 配置说明
+## Roadmap
 
-| 配置项 | 描述 | 示例 |
-|--------|------|------|
-| `SUBJECT_TEMPLATE` | 邮件主题模板，支持 `{name}` 占位符 | `"您好 {name}，请查收重要文件"` |
-| `BODY_TEMPLATE` | 邮件正文模板，支持 `{name}` 占位符 | `"尊敬的 {name}，附件是您的专属文件..."` |
-| `LOG_MODE` | 日志模式 | `minimal` 或 `detailed` |
+- Richer template library with conditional blocks
+- Gmail/Outlook draft integration via API
+- Streamlit preview UI
+- Scheduled follow-up reminders
+- CRM contact export integration
+- Validation dashboard for contact data quality
 
-### 3. 准备数据
+## Responsible use
 
-> ⚠️ **重要提醒**：请勿将真实数据提交到公共仓库
+This tool is designed for legitimate business communication with known contacts. It is **not** a cold email tool, a spam automation system, or a growth hacking platform. Review emails before sending. Comply with your organization's email policies and applicable anti-spam regulations.
 
-#### 文件结构
-```
-project/
-├── contacts.xlsx          # 联系人文件
-├── attachments/           # 附件目录
-│   ├── 张三.pdf
-│   ├── 李四.pdf
-│   └── ...
-└── master.pdf            # 原始PDF文件（可选）
-```
+## AI PM portfolio note
 
-#### 联系人文件格式
+This project demonstrates workflow automation with human-in-the-loop design, operational logging, safety constraints, and lightweight internal tooling. It reflects practical product thinking: default to safety, make destructive actions explicit, and keep tools inspectable.
 
-创建 `contacts.xlsx`，包含以下列：
+## License
 
-| 列名 | 说明 | 示例 |
-|------|------|------|
-| `姓名` | 收件人姓名 | 张三 |
-| `邮箱地址` | 收件人邮箱 | zhangsan@company.com |
-
-### 4. 登录认证
-
-```bash
-python 1_login_and_save_state_WAIT.py
-```
-
-1. 脚本将自动打开浏览器
-2. 按提示完成 Outlook 登录
-3. 完成 MFA 验证
-4. 完成后按回车保存登录状态
-
-### 5. 发送邮件
-
-```bash
-python send_script_final.py
-```
-
-脚本将自动：
-- 读取联系人信息
-- 匹配对应附件
-- 批量发送个性化邮件
-
----
-
-## 使用说明
-
-### 日志模式
-
-| 模式 | 描述 | 记录内容 |
-|------|------|----------|
-| `minimal` | 最小化模式（默认） | 序号、状态、时间戳 |
-| `detailed` | 详细模式 | 姓名、邮箱、附件路径、状态 |
-
-**日志文件格式**：`send_log_final_{mode}_{timestamp}.csv`
-
-### PDF 拆分工具
-
-```bash
-python split_pdf_by_contacts.py
-```
-
-按 `contacts.xlsx` 的行序将 `master.pdf` 拆分为个人 PDF 文件。
-
-
----
-
-## 项目结构
-
-```
-automatic_email_sending_script/
-├── 📄 README.md                    # 项目说明文档
-├── 📄 requirements.txt             # Python 依赖
-├── 📄 LICENSE                      # MIT 许可证
-├── 📄 CONTRIBUTING.md              # 贡献指南
-├── 📄 CONTACTS_SCHEMA.md           # 联系人文件格式说明
-├── 🐍 1_login_and_save_state_WAIT.py    # 登录认证脚本
-├── 🐍 send_script_final.py              # 主发送脚本
-├── 🐍 split_pdf_by_contacts.py          # PDF 拆分工具
-├── 🐍 verify_login_identity.py          # 登录验证工具
-└── 🐍 playwright_browser_test.py        # 浏览器测试脚本
-```
-
-
-<div align="center">
-
-**⭐ 如果这个项目对您有帮助，请给我们一个星标！**
-
-Made with ❤️ by [Bryan-WH](https://github.com/Bryan-WH)
-
-</div>
+MIT

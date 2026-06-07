@@ -1,0 +1,5 @@
+email,first_name,last_name,company,role,custom_note
+alice@example.com,Alice,Wang,Acme Corp,Engineering Manager,Looking forward to our sync on Q3 roadmap.
+bob@example.com,Bob,Chen,TechStart,Product Lead,Thanks for the feedback on the prototype last week.
+carol@example.com,Carol,Li,DesignHub,UX Designer,Excited to collaborate on the new design system.
+dave@example.com,Dave,Zhang,DataCo,Data Scientist,Following up on the ML pipeline discussion.

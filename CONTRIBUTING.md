@@ -29,8 +29,8 @@
 
 ```bash
 # 克隆仓库
-git clone https://github.com/Bryan-WH/automatic_email_sending_script.git
-cd automatic_email_sending_script
+git clone https://github.com/wenhaoyu-bryan/Email-Workflow-Automation-Toolkit.git
+cd Email-Workflow-Automation-Toolkit
 
 # 安装依赖
 pip install -r requirements.txt
@@ -42,7 +42,10 @@ cp .env.example .env
 ```
 
 ## 测试
-- 使用 `playwright_browser_test.py` 验证浏览器环境
-- 确保所有脚本在测试环境中正常运行
+
+```bash
+python -m pytest -v
+python -m compileall .
+```
 
 感谢您的贡献！
